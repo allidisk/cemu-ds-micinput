@@ -2,6 +2,9 @@
 #if HAS_CUBEB
 #include "CubebInputAPI.h"
 #endif
+#if __ANDROID__
+#include "AAudioInputAPI.h"
+#endif
 
 std::shared_mutex g_audioInputMutex;
 AudioInputAPIPtr g_inputAudio;
@@ -18,12 +21,16 @@ void IAudioInputAPI::PrintLogging()
 {
 	cemuLog_log(LogType::Force, "------- Init Audio input backend -------");
 	cemuLog_log(LogType::Force, "Cubeb: {}", s_availableApis[Cubeb] ? "available" : "not supported");
+	cemuLog_log(LogType::Force, "AAudio: {}", s_availableApis[AAudio] ? "available" : "not supported");
 }
 
 void IAudioInputAPI::InitializeStatic()
 {
 #if HAS_CUBEB
 	s_availableApis[Cubeb] = CubebInputAPI::InitializeStatic();
+#endif
+#if __ANDROID__
+	s_availableApis[AAudio] = AAudioInputAPI::InitializeStatic();
 #endif
 }
 
@@ -50,6 +57,10 @@ AudioInputAPIPtr IAudioInputAPI::CreateDevice(AudioInputAPI api, const DeviceDes
 		return std::make_unique<CubebInputAPI>(tmp->GetDeviceId(), samplerate, channels, samples_per_block, bits_per_sample);
 	}
 #endif
+#if __ANDROID__
+	case AAudio:
+		return std::make_unique<AAudioInputAPI>(samplerate, channels, samples_per_block, bits_per_sample);
+#endif
 	default:
 		throw std::runtime_error(fmt::format("invalid audio api: {}", api));
 	}
@@ -67,6 +78,10 @@ std::vector<IAudioInputAPI::DeviceDescriptionPtr> IAudioInputAPI::GetDevices(Aud
 	{
 		return CubebInputAPI::GetDevices();
 	}
+#endif
+#if __ANDROID__
+	case AAudio:
+		return AAudioInputAPI::GetDevices();
 #endif
 	default:
 		throw std::runtime_error(fmt::format("invalid audio api: {}", api));

@@ -30,6 +30,14 @@ if(ENABLE_CUBEB)
 	#add_compile_definitions(HAS_CUBEB)
 endif()
 
+if(ANDROID)
+	target_sources(CemuAudio PRIVATE
+		AAudioInputAPI.cpp
+		AAudioInputAPI.h
+	)
+	target_link_libraries(CemuAudio PRIVATE aaudio)
+endif()
+
 target_include_directories(CemuAudio PUBLIC "../")
 
 target_link_libraries(CemuAudio PRIVATE

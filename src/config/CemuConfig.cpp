@@ -205,6 +205,7 @@ XMLConfigParser CemuConfig::Load(XMLConfigParser& parser)
 	pad_volume = audio.get("PadVolume", 0);
 	input_volume = audio.get("InputVolume", 20);
 	portal_volume = audio.get("PortalVolume", 20);
+	input_push_to_talk = audio.get("InputPushToTalk", false);
 
 	const auto tv = audio.get("TVDevice", "");
 	try
@@ -415,6 +416,7 @@ XMLConfigParser CemuConfig::Save(XMLConfigParser& parser)
 	audio.set("PadVolume", pad_volume);
 	audio.set("InputVolume", input_volume);
 	audio.set("PortalVolume", portal_volume);
+	audio.set("InputPushToTalk", input_push_to_talk);
 	audio.set("TVDevice", boost::nowide::narrow(tv_device).c_str());
 	audio.set("PadDevice", boost::nowide::narrow(pad_device).c_str());
 	audio.set("InputDevice", boost::nowide::narrow(input_device).c_str());

@@ -144,7 +144,11 @@ void micExport_MICInit(PPCInterpreter_t* hCPU)
 	osLib_returnFromFunction(hCPU, (drcIndex==0)?MIC_HANDLE_DRC0:MIC_HANDLE_DRC1); // success
 
 	auto& config = GetConfig();
+#if __ANDROID__
+	const auto audio_api = IAudioInputAPI::AAudio; // live device microphone
+#else
 	const auto audio_api = IAudioInputAPI::Cubeb; // change this if more input apis get implemented
+#endif
 
 	std::unique_lock lock(g_audioInputMutex);
 	if (!g_inputAudio)
@@ -167,8 +171,10 @@ void micExport_MICInit(PPCInterpreter_t* hCPU)
 			}
 			catch (std::runtime_error& ex)
 			{
-				cemuLog_log(LogType::Force, "can't initialize audio input: {}", ex.what());
-				exit(0);
+				// fall back to the hotkey-driven mic instead of terminating emulation
+				// (on Android this happens e.g. when the microphone permission was denied)
+				cemuLog_log(LogType::Force, "can't initialize audio input, falling back to mic hotkey: {}", ex.what());
+				g_inputAudio.reset();
 			}
 		}
 	}
@@ -432,6 +438,13 @@ void mic_updateOnAXFrame()
 	{
 		sint16 micSampleData[MIC_SAMPLES_PER_3MS_32KHZ];
 		g_inputAudio->ConsumeBlock(micSampleData);
+		if (GetConfig().input_push_to_talk)
+		{
+			// push-to-talk: the live mic is only heard while the GamePad mic button/hotkey is held
+			auto controller = InputManager::instance().get_vpad_controller(drcIndex);
+			if (!controller || !controller->is_mic_active())
+				memset(micSampleData, 0x00, sizeof(micSampleData));
+		}
 		mic_feedSamples(0, micSampleData, MIC_SAMPLES_PER_3MS_32KHZ);
 	}
 	else
