@@ -1,12 +1,16 @@
 package info.cemu.cemu.emulation
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -26,6 +30,7 @@ import info.cemu.cemu.emulation.input.DeviceMotionHandler
 import info.cemu.cemu.emulation.input.HotkeyManager
 import info.cemu.cemu.emulation.input.InputHandler
 import info.cemu.cemu.emulation.input.NativeInputDeviceListener
+import info.cemu.cemu.nativeinterface.NativeSettings
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -70,6 +75,11 @@ private class InputDelegateManager(context: Context) {
 class EmulationActivity : AppCompatActivity() {
     private lateinit var inputManager: InputDelegateManager
     private var processInputEvents = true
+
+    // if the permission was revoked since the mic was enabled, ask again; if denied, the
+    // emulated GamePad mic falls back to the "blow mic" hotkey
+    private val recordAudioPermissionRequest =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (processInputEvents && InputHandler.onMotionEvent(event)) {
@@ -122,6 +132,8 @@ class EmulationActivity : AppCompatActivity() {
 
         setupHotkeys()
 
+        requestMicrophonePermissionIfNeeded()
+
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         setFullscreen()
@@ -167,6 +179,13 @@ class EmulationActivity : AppCompatActivity() {
                     .collect { HotkeyManager.setHotkeyMappings(it) }
             }
         }
+    }
+
+    private fun requestMicrophonePermissionIfNeeded() {
+        if (!NativeSettings.getMicrophoneEnabled()) return
+        val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!granted) recordAudioPermissionRequest.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     private fun setFullscreen() {

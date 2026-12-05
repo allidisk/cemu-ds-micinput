@@ -94,6 +94,27 @@ object NativeSettings {
     @JvmStatic
     external fun getAudioDeviceVolume(tv: Boolean): Int
 
+    const val MICROPHONE_MIN_VOLUME: Int = 0
+    const val MICROPHONE_MAX_VOLUME: Int = 200
+
+    @JvmStatic
+    external fun getMicrophoneEnabled(): Boolean
+
+    @JvmStatic
+    external fun setMicrophoneEnabled(enabled: Boolean)
+
+    @JvmStatic
+    external fun getMicrophonePushToTalk(): Boolean
+
+    @JvmStatic
+    external fun setMicrophonePushToTalk(enabled: Boolean)
+
+    @JvmStatic
+    external fun getMicrophoneVolume(): Int
+
+    @JvmStatic
+    external fun setMicrophoneVolume(volume: Int)
+
     const val AUDIO_LATENCY_MS_MAX: Int = 276
 
     @JvmStatic

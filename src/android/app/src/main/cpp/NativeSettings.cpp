@@ -1,5 +1,6 @@
 #include "JNIUtils.h"
 #include "audio/IAudioAPI.h"
+#include "audio/AAudioInputAPI.h"
 #include "config/CemuConfig.h"
 #include "config/NetworkSettings.h"
 
@@ -310,6 +311,54 @@ Java_info_cemu_cemu_nativeinterface_NativeSettings_setAudioDeviceVolume([[maybe_
 {
 	auto& deviceVolume = tv ? GetConfig().tv_volume : GetConfig().pad_volume;
 	deviceVolume = volume;
+}
+
+extern "C" [[maybe_unused]] JNIEXPORT jboolean JNICALL
+Java_info_cemu_cemu_nativeinterface_NativeSettings_getMicrophoneEnabled([[maybe_unused]] JNIEnv* env, [[maybe_unused]] jclass clazz)
+{
+	return GetConfig().input_device == AAudioInputAPI::kDeviceIdentifier;
+}
+
+extern "C" [[maybe_unused]] JNIEXPORT void JNICALL
+Java_info_cemu_cemu_nativeinterface_NativeSettings_setMicrophoneEnabled([[maybe_unused]] JNIEnv* env, [[maybe_unused]] jclass clazz, jboolean enabled)
+{
+	auto& config = GetConfig();
+	if (enabled)
+	{
+		// the desktop default input volume (20%) is far too quiet for a phone mic; start at unity gain
+		if (config.input_device != AAudioInputAPI::kDeviceIdentifier)
+			config.input_volume = 100;
+		config.input_device = AAudioInputAPI::kDeviceIdentifier;
+	}
+	else
+		config.input_device.clear();
+}
+
+extern "C" [[maybe_unused]] JNIEXPORT jboolean JNICALL
+Java_info_cemu_cemu_nativeinterface_NativeSettings_getMicrophonePushToTalk([[maybe_unused]] JNIEnv* env, [[maybe_unused]] jclass clazz)
+{
+	return GetConfig().input_push_to_talk;
+}
+
+extern "C" [[maybe_unused]] JNIEXPORT void JNICALL
+Java_info_cemu_cemu_nativeinterface_NativeSettings_setMicrophonePushToTalk([[maybe_unused]] JNIEnv* env, [[maybe_unused]] jclass clazz, jboolean enabled)
+{
+	GetConfig().input_push_to_talk = enabled;
+}
+
+extern "C" [[maybe_unused]] JNIEXPORT jint JNICALL
+Java_info_cemu_cemu_nativeinterface_NativeSettings_getMicrophoneVolume([[maybe_unused]] JNIEnv* env, [[maybe_unused]] jclass clazz)
+{
+	return GetConfig().input_volume;
+}
+
+extern "C" [[maybe_unused]] JNIEXPORT void JNICALL
+Java_info_cemu_cemu_nativeinterface_NativeSettings_setMicrophoneVolume([[maybe_unused]] JNIEnv* env, [[maybe_unused]] jclass clazz, jint volume)
+{
+	GetConfig().input_volume = volume;
+	std::shared_lock lock(g_audioInputMutex);
+	if (g_inputAudio)
+		g_inputAudio->SetVolume(volume);
 }
 
 extern "C" [[maybe_unused]] JNIEXPORT jint JNICALL

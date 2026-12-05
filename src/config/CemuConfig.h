@@ -497,6 +497,7 @@ struct CemuConfig
 	AudioChannels tv_channels = kStereo, pad_channels = kStereo, input_channels = kMono;
 	sint32 tv_volume = 50, pad_volume = 0, input_volume = 50, portal_volume = 50;
 	std::wstring tv_device{ L"default" }, pad_device, input_device, portal_device;
+	bool input_push_to_talk = false; // only pass live mic samples while the GamePad mic button/hotkey is held
 
 	// account
 	struct
