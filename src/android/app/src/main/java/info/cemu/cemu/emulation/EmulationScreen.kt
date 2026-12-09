@@ -59,6 +59,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.lifecycle.viewmodel.compose.viewModel
 import info.cemu.cemu.R
@@ -437,6 +440,11 @@ private fun EmulationSurfaces(
     val isPadVisibleEffective = sideMenuState.isPadVisible && isEmulationInitialized
     val usePadPresentation =
         isPadVisibleEffective && sideMenuState.isPadOnExternalDisplay && padDisplay != null
+    // The GamePad Presentation is a separate window on the second display. Android does not hide it
+    // when the activity goes to the background, so it would keep covering the home screen there.
+    // Only show it while the activity is visible; it is recreated when the user returns.
+    val isActivityVisible = rememberIsActivityStarted(activity)
+    val showPadPresentation = usePadPresentation && isActivityVisible
 
     val mainTouchListener = remember { CanvasOnTouchListener() }
     val padTouchListener = remember { CanvasOnTouchListener() }
@@ -461,9 +469,9 @@ private fun EmulationSurfaces(
         )
     }
 
-    DisposableEffect(activity, padDisplay, usePadPresentation, sideMenuState.isExternalScreenRotatedLeft) {
+    DisposableEffect(activity, padDisplay, showPadPresentation, sideMenuState.isExternalScreenRotatedLeft) {
         val activityNonNull = activity ?: return@DisposableEffect onDispose {}
-        if (!usePadPresentation) {
+        if (!showPadPresentation) {
             return@DisposableEffect onDispose {}
         }
         val padDisplayNonNull = padDisplay
@@ -613,6 +621,24 @@ private fun rememberPadDisplay(activity: Activity): Display? {
     }
 
     return padDisplay
+}
+
+@Composable
+private fun rememberIsActivityStarted(activity: Activity?): Boolean {
+    val lifecycle = (activity as? LifecycleOwner)?.lifecycle ?: return true
+    var isStarted by remember(lifecycle) {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+    }
+
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isStarted = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    return isStarted
 }
 
 @Composable
